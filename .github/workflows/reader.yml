@@ -1,0 +1,35 @@
+name: reader
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: how long to run
+        default: '19800'
+# one job at a time; a scheduled start waits for the running job, so there is no gap and no overlap
+concurrency:
+  group: reader
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  read:
+    runs-on: windows-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: unpack
+        shell: bash
+        env:
+          BUNDLE_KEY: ${{ secrets.BUNDLE_KEY }}
+        run: |
+          mkdir work
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BUNDLE_KEY -in bundle.enc | tar -xz -C work
+      - name: setup
+        run: python work/hosted_setup.py
+      - name: read
+        env:
+          FEED_KEY: ${{ secrets.FEED_KEY }}
+          FEED_ANON: ${{ secrets.FEED_ANON }}
+          FEED_RUN_SECONDS: ${{ inputs.seconds || '19800' }}
+        run: python work/feed.py --watch
