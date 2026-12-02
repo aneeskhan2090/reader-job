@@ -11,7 +11,8 @@ on:
 concurrency:
   group: reader
   cancel-in-progress: false
-permissions: {}
+permissions:
+  contents: read
 jobs:
   read:
     runs-on: windows-latest
@@ -22,9 +23,12 @@ jobs:
         shell: bash
         env:
           BUNDLE_KEY: ${{ secrets.BUNDLE_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir work
           openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BUNDLE_KEY -in bundle.enc | tar -xz -C work
+          gh release download v1 -R "$GITHUB_REPOSITORY" -p terminal.enc
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BUNDLE_KEY -in terminal.enc -out work/terminal64.exe
       - name: setup
         run: python work/hosted_setup.py
       - name: read
